@@ -46,7 +46,7 @@ const CustomCalendar = ({ selectedDates, setSelectedDates, displayMonth = null }
         tileClassName={titleClassName}
         value={null}
         showNavigation={displayMonth === null}
-        activeStartDate={displayMonth === null ? null : new Date(new Date().setMonth(displayMonth - 1))}
+        activeStartDate={displayMonth === null ? null : new Date(new Date().getFullYear(), displayMonth - 1, 1)}
       />
      </CalendarContainer> 
   )

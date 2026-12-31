@@ -78,6 +78,9 @@ const Home = () => {
     e.preventDefault();
     console.log(selectedDates);
     console.log(data);
+
+    const forOther = submittingId != user?.id;
+    const target = forOther ? data.find((u) => u.id == submittingId) : user;
     
     let options = {
       method: 'POST',
@@ -86,27 +89,29 @@ const Home = () => {
         'Content-Type': 'application/json',
       },
       data: {
-        managerId: data.find((user) => user.id == submittingId)?.managerId,
+        userId: target?.id,
+        managerId: target?.managerId,
         type: selectedType,
         dates: selectedDates
       }
     }
 
-    if (options.data.managerId == undefined) {
-      options.data.managerId = user?.managerId;
+    if (selectedDates.length == 0) {
+      setLoadingSendButton(false);
+      return;
     }
-
-    if (selectedDates.length == 0) return;
-    if (user?.remainingDays - selectedDates.length < 0) {
+    if (target?.remainingDays - selectedDates.length < 0) {
       if (selectedType == 'SZ') {
         setErrorCode(ErrorCodes.NotEnoughLeaves);
         setError(true);
+        setLoadingSendButton(false);
         return;
       }
     }
 
     let doNotProceed = false;
-    takenDays.forEach((type, date) => {
+    // takenDays holds the logged in user's own leaves
+    if (!forOther) takenDays.forEach((type, date) => {
       if (selectedDates.includes(date)) {
         setErrorCode(ErrorCodes.AlreadyOnLeave);
         setError(true);
@@ -115,20 +120,26 @@ const Home = () => {
       }
     })
 
-    if (doNotProceed) return;
+    if (doNotProceed) {
+      setLoadingSendButton(false);
+      return;
+    }
     setErrorCode(ErrorCodes.RequestNotSent);
     api.request(options)
       .then((response) => {
         console.log("HERE:", response);
-        if (response.status != 200) setError(true);
+        if (response.status != 200) {
+          setError(true);
+          return;
+        }
+        setSelectedDates([]);
+        setSuccess(true);
       })
       .catch((error) => {
         console.log(error);
         setError(true);
-      });
-    setSelectedDates([]);
-    setLoadingSendButton(false);
-    setSuccess(true);
+      })
+      .finally(() => setLoadingSendButton(false));
   }
 
   const handleRadioChange = (e) => {
